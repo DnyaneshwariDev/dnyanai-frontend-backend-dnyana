@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./login.css";
-import { findUser, getCurrentUser, normalizeUser, saveUser } from "../auth";
+import { normalizeUser } from "../auth";
 
 function Login() {
   const navigate = useNavigate();
@@ -68,81 +68,39 @@ function Login() {
     // ==========================================
     // API LOGIN ATTEMPTS
     // ==========================================
-    const loginAttempts = [
-      { email: adminId, password },
-      { username: adminId, password },
-    ];
-
     let lastError = "Invalid Email or Password";
 
     try {
-      for (const payload of loginAttempts) {
-        const response = await fetch(
-          "https://dnyanaihelpme-medical-billing-system.hf.space/api/auth/dnyanailogin",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-          }
-        );
+      const response = await fetch("/api/auth/dnyanailogin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ identifier: adminId, password }),
+      });
 
-        const data = await parseResponseBody(response);
+      const data = await parseResponseBody(response);
 
-        if (response.ok) {
-          const loggedInUser = normalizeUser(data.user || data);
+      if (response.ok) {
+        const loggedInUser = normalizeUser(data.user || data);
 
-          // एजंट ॲक्सेस व्हेरिफाय करा
-          if (!verifyAgentAccess(loggedInUser)) {
-            setError(
-              `You are not registered for ${targetAgentName}. Please register first to access this agent.`
-            );
-            return;
-          }
-
-          saveUser(loggedInUser);
-
-          navigate(redirectTo, {
-            state: { loggedInUser },
-          });
+        if (!verifyAgentAccess(loggedInUser)) {
+          setError(
+            `You are not registered for ${targetAgentName}. Please register first to access this agent.`
+          );
           return;
         }
 
-        lastError = data?.message || data?.error || data?.detail || lastError;
+        navigate(redirectTo, {
+          state: { loggedInUser },
+        });
+        return;
       }
+      lastError = data?.message || data?.error || data?.detail || lastError;
     } catch (apiError) {
       console.error("Login API Error:", apiError);
       lastError = "Server error. Please try again later.";
-    }
-
-    // ==========================================
-    // LOCAL / FALLBACK AUTHENTICATION
-    // ==========================================
-    const storedUser = findUser(adminId, password) || getCurrentUser();
-
-    if (
-      storedUser &&
-      ((storedUser.email && storedUser.email === adminId) ||
-        (storedUser.username && storedUser.username === adminId)) &&
-      storedUser.password === password
-    ) {
-      const loggedInUser = findUser(adminId, password) || normalizeUser(storedUser);
-
-      // एजंट ॲक्सेस व्हेरिफाय करा
-      if (!verifyAgentAccess(loggedInUser)) {
-        setError(
-          `You are not registered for ${targetAgentName}. Please register first to access this agent.`
-        );
-        return;
-      }
-
-      saveUser(loggedInUser);
-
-      navigate(redirectTo, {
-        state: { loggedInUser },
-      });
-      return;
     }
 
     setError(lastError);

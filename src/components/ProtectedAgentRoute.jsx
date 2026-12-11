@@ -1,26 +1,52 @@
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { getCurrentUser } from "../auth";
 
 function ProtectedAgentRoute({ agentId, agentName, children }) {
   const location = useLocation();
+  const [user, setUser] = useState(null);
+  const [status, setStatus] = useState("loading");
 
-  // Route state किंवा local storage मधून युजर मिळवणे
-  const user = location.state?.loggedInUser || getCurrentUser();
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then((currentUser) => {
+        if (!active) return;
+        setUser(currentUser);
+        setStatus(currentUser ? "ready" : "unauthenticated");
+      })
+      .catch(() => {
+        if (!active) return;
+        setStatus("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (status === "loading") {
+    return <p role="status">Checking your sign-in...</p>;
+  }
+
+  if (status === "error") {
+    return <p role="alert">Unable to verify your sign-in. Please try again.</p>;
+  }
 
   const isAdmin = user?.role === "admin";
   const allowedAgents = Array.isArray(user?.allowedAgents) ? user.allowedAgents : [];
   const hasAccess = isAdmin || allowedAgents.includes(agentId);
 
-  // युजर लॉगिन नसेल किंवा त्याला त्या एजंटचा ॲक्सेस नसेल
-  if (!user || !hasAccess) {
+  if (status === "unauthenticated" || !hasAccess) {
     return (
       <Navigate
         to="/login"
         replace
         state={{
           redirectTo: location.pathname,
-          targetAgentId: agentId, // Login.jsx शी मॅच होण्यासाठी
-          agentId: agentId,
+          targetAgentId: agentId,
+          agentId,
           targetAgentName: agentName || agentId,
         }}
       />

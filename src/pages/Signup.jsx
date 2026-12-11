@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Signup.css";
-import { saveUser } from "../auth";
 
 // Keep signup card list unchanged as requested
 const products = [
@@ -96,12 +95,9 @@ function Signup() {
   const [mobileNumber, setMobileNumber] = useState("");
 
   const [selectedAgents, setSelectedAgents] = useState([]);
-
   const [error, setError] = useState("");
-
-  // ==========================================
-  // CHECKBOX SELECT / UNSELECT
-  // ==========================================
+  const [success, setSuccess] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAgentChange = (agentId) => {
     setSelectedAgents((previous) => {
@@ -111,415 +107,265 @@ function Signup() {
 
       return [...previous, agentId];
     });
-
     setError("");
+    setSuccess("");
   };
-
-  // ==========================================
-  // SELECT ALL
-  // ==========================================
 
   const handleSelectAll = () => {
     if (selectedAgents.length === products.length) {
       setSelectedAgents([]);
     } else {
-      setSelectedAgents(
-        products.map((product) => product.id)
-      );
+      setSelectedAgents(products.map((product) => product.id));
     }
+    setError("");
+    setSuccess("");
   };
 
-  // ==========================================
-  // SIGNUP
-  // ==========================================
+  const handleSignup = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
 
-  
- const handleSignup = async (e) => {
-
-  e.preventDefault();
-
-  setError("");
-
-  if (!name || !email || !password || !username || !mobileNumber) {
-
-    setError("Please fill all required fields.");
-    return;
-
-  }
-
-  if (selectedAgents.length === 0) {
-
-    setError("Please select at least one agent.");
-    return;
-
-  }
-
-  const userData = {
-
-    fullName: name,
-    username: username,
-    email: email,
-    mobileNumber: mobileNumber,
-    password: password,
-
-    allowedAgents: selectedAgents
-
-  };
-
-  console.log("Signup User Data:", userData);
-
-  try {
-  //  const response = await fetch("http://localhost:8080/api/auth/signup", {
-   const response = await fetch("https://dnyanaihelpme-medical-billing-system.hf.space/api/auth/dnyanaisignup", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify(userData),
-});
-
-    const data = await response.json();
-
-    console.log("Signup API Response:", data);
-
-    if (!response.ok) {
-
-      setError(
-        data.message || "Signup failed."
-      );
-
+    if (!name.trim() || !email.trim() || !password || !username.trim() || !mobileNumber.trim()) {
+      setError("Please fill all required fields.");
       return;
-
     }
 
-    const storedUser = {
-      fullName: name,
-      username: username,
-      email: email,
-      mobileNumber: mobileNumber,
-      password: password,
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (selectedAgents.length === 0) {
+      setError("Please select at least one agent.");
+      return;
+    }
+
+    const userData = {
+      fullName: name.trim(),
+      username: username.trim(),
+      email: email.trim(),
+      mobileNumber: mobileNumber.trim(),
+      password,
       allowedAgents: selectedAgents,
-      role: "user",
     };
 
-    saveUser(storedUser);
+    let accountCreated = false;
+    setIsSubmitting(true);
 
-    alert("Account created successfully!");
+    try {
+      const response = await fetch("/api/auth/dnyanaisignup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(userData),
+      });
+      const data = await response.json().catch(() => ({}));
 
-    navigate("/login");
+      if (!response.ok) {
+        setError(data.message || "Signup failed. Please try again.");
+        return;
+      }
 
-  } catch (error) {
+      accountCreated = true;
+      setSuccess("Account created successfully. Redirecting to login...");
+      window.setTimeout(() => navigate("/login"), 1200);
+    } catch (signupError) {
+      console.error("Signup API Error:", signupError);
+      setError("Could not connect to the server. Please try again later.");
+    } finally {
+      if (!accountCreated) {
+        setIsSubmitting(false);
+      }
+    }
+  };
 
-    console.error("Signup API Error:", error);
-
-    // Keep signup usable for local/demo deployments when the API is offline.
-    saveUser(userData);
-    alert("Account created successfully!");
-    navigate("/login");
-
-  }
-
-};
-
+  const allAgentsSelected = selectedAgents.length === products.length;
 
   return (
-    <div className="signup-page">
-
-      <div className="signup-container">
-
-        {/* ==================================
-            HEADER
-        ================================== */}
-
-        <div className="signup-header">
-
+    <main className="signup-page">
+      <section className="signup-container" aria-labelledby="signupTitle">
+        <header className="signup-header">
           <div className="signup-logo">
-            <img
-              src="/images/dnyai-logo.jpeg"
-              alt="DnyanAI logo"
-            />
+            <img src="/images/dnyai-logo.jpeg" alt="DnyanAI logo" />
           </div>
+          <h1 id="signupTitle">Create Account</h1>
+          <p>Create your account and select the agents you want to access.</p>
+        </header>
 
-          <h1>Create Account</h1>
-
-          <p>
-            Create your account and select the
-            agents you want to access.
-          </p>
-
-        </div>
-
-
-        {/* ==================================
-            FORM
-        ================================== */}
-
-        <form onSubmit={handleSignup}>
-
-          {/* NAME */}
-
+        <form id="signupForm" onSubmit={handleSignup}>
           <div className="signup-input-group">
-
-            <label>
-              Full Name
-            </label>
-
+            <label htmlFor="fullName">Full Name</label>
             <input
+              id="fullName"
+              name="fullName"
               type="text"
               placeholder="Enter your name"
+              autoComplete="name"
               value={name}
-              onChange={(e) => {
-                setName(e.target.value);
+              onChange={(event) => {
+                setName(event.target.value);
                 setError("");
+                setSuccess("");
               }}
+              required
             />
-
           </div>
 
           <div className="signup-input-group">
-
-            <label>
-              UserName 
-            </label>
-
+            <label htmlFor="username">Username</label>
             <input
+              id="username"
+              name="username"
               type="text"
               placeholder="Enter your username"
+              autoComplete="username"
+              autoCapitalize="none"
               value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
+              onChange={(event) => {
+                setUsername(event.target.value);
                 setError("");
+                setSuccess("");
               }}
+              required
             />
-
           </div>
 
-
-          {/* EMAIL */}
-
           <div className="signup-input-group">
-
-            <label>
-              Email
-            </label>
-
+            <label htmlFor="email">Email</label>
             <input
+              id="email"
+              name="email"
               type="email"
               placeholder="Enter your email"
+              autoComplete="email"
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
+              onChange={(event) => {
+                setEmail(event.target.value);
                 setError("");
+                setSuccess("");
               }}
+              required
             />
-
           </div>
 
           <div className="signup-input-group">
-
-            <label>
-              Mobile Number
-            </label>
-
+            <label htmlFor="mobileNumber">Mobile Number</label>
             <input
-              type="text"
+              id="mobileNumber"
+              name="mobileNumber"
+              type="tel"
               placeholder="Enter your mobile number"
+              autoComplete="tel"
               value={mobileNumber}
-              onChange={(e) => {
-                setMobileNumber(e.target.value);
+              onChange={(event) => {
+                setMobileNumber(event.target.value);
                 setError("");
+                setSuccess("");
               }}
+              required
             />
-
           </div>
 
-
-          {/* PASSWORD */}
-
           <div className="signup-input-group">
-
-            <label>
-              Password
-            </label>
-
+            <label htmlFor="password">Password</label>
             <input
+              id="password"
+              name="password"
               type="password"
               placeholder="Enter password"
+              autoComplete="new-password"
+              minLength={8}
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
+              onChange={(event) => {
+                setPassword(event.target.value);
                 setError("");
+                setSuccess("");
               }}
+              required
             />
-
           </div>
-
-
-          {/* ==================================
-              AGENT SELECTION HEADER
-          ================================== */}
 
           <div className="agents-header">
-
             <div>
-              <h2>
-                Select Agents
-              </h2>
-
-              <p>
-                Choose the agents this user can access.
-              </p>
+              <h2>Select Agents</h2>
+              <p>Choose the agents this account can access.</p>
             </div>
-
             <button
-              type="button"
+              id="selectAllAgents"
               className="select-all-btn"
+              type="button"
               onClick={handleSelectAll}
             >
-              {selectedAgents.length === products.length
-                ? "Unselect All"
-                : "Select All"}
+              {allAgentsSelected ? "Unselect All" : "Select All"}
             </button>
-
           </div>
-
-
-          {/* ==================================
-              AGENT CARDS
-          ================================== */}
 
           <div className="signup-agents-grid">
-
             {products.map((product) => {
-
-              const isSelected =
-                selectedAgents.includes(product.id);
+              const isSelected = selectedAgents.includes(product.id);
 
               return (
-
-                <div
+                <label
                   key={product.id}
-                  className={`signup-agent-card ${
-                    isSelected ? "selected" : ""
-                  }`}
-                  onClick={() =>
-                    handleAgentChange(product.id)
-                  }
+                  className={`signup-agent-card${isSelected ? " selected" : ""}`}
                 >
-
-                  {/* CHECKBOX */}
-
-                  <div className="agent-checkbox">
-
+                  <span className="agent-checkbox">
                     <input
                       type="checkbox"
+                      name="allowedAgents"
+                      value={product.id}
                       checked={isSelected}
-                      onChange={() =>
-                        handleAgentChange(product.id)
-                      }
-                      onClick={(e) =>
-                        e.stopPropagation()
-                      }
+                      onChange={() => handleAgentChange(product.id)}
                     />
-
-                  </div>
-
-
-                  {/* IMAGE */}
-
-                  <div className="signup-agent-image">
-
-                    <img
-                      src={product.image}
-                      alt={product.title}
-                    />
-
-                  </div>
-
-
-                  {/* CONTENT */}
-
-                  <div className="signup-agent-content">
-
-                    <span className="signup-agent-category">
-                      {product.category}
-                    </span>
-
-                    <h3>
-                      {product.title}
-                    </h3>
-
-                    <p>
-                      {product.description}
-                    </p>
-
-                  </div>
-
-                </div>
-
+                  </span>
+                  <span className="signup-agent-image">
+                    <img src={product.image} alt="" />
+                  </span>
+                  <span className="signup-agent-content">
+                    <span className="signup-agent-category">{product.category}</span>
+                    <span className="signup-agent-title">{product.title}</span>
+                    <span className="signup-agent-description">{product.description}</span>
+                  </span>
+                </label>
               );
             })}
-
           </div>
 
+          <p id="selectedInfo" className="selected-info" aria-live="polite">
+            {selectedAgents.length} of {products.length} selected
+          </p>
 
-          {/* ==================================
-              SELECTED COUNT
-          ================================== */}
-
-          <div className="selected-info">
-
-            {selectedAgents.length} of{" "}
-            {products.length} selected
-
-          </div>
-
-
-          {/* ==================================
-              ERROR
-          ================================== */}
-
-          {error && (
-            <div className="signup-error">
-              {error}
-            </div>
-          )}
-
-
-          {/* ==================================
-              SIGNUP BUTTON
-          ================================== */}
+          <p
+            id="formMessage"
+            className={`form-message${error ? " signup-error" : ""}${success ? " signup-success" : ""}`}
+            role={error ? "alert" : "status"}
+            aria-live="polite"
+            hidden={!error && !success}
+          >
+            {error || success}
+          </p>
 
           <button
-            type="submit"
+            id="signupButton"
             className="signup-btn"
+            type="submit"
+            disabled={isSubmitting}
           >
-            Create Account
+            {isSubmitting ? (success ? "Account Created" : "Creating Account...") : "Create Account"}
           </button>
-
         </form>
 
-
-        {/* ==================================
-            LOGIN
-        ================================== */}
-
-        <div className="already-account">
-
+        <p className="already-account">
           Already have an account?
-
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-          >
+          <button type="button" onClick={() => navigate("/login")}>
             Login
           </button>
-
-        </div>
-
-      </div>
-
-    </div>
+        </p>
+      </section>
+    </main>
   );
 }
 

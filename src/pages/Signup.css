@@ -4,6 +4,14 @@
   padding: 48px 20px;
   display: flex;
   justify-content: center;
+  color: #202124;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.signup-page *,
+.signup-page *::before,
+.signup-page *::after {
+  box-sizing: border-box;
 }
 
 .signup-container {
@@ -21,7 +29,7 @@
 ========================= */
 
 .signup-header {
-  text-align: left;
+  text-align: center;
   margin-bottom: 32px;
   padding-bottom: 18px;
   border-bottom: 1px solid #eceff1;
@@ -173,6 +181,7 @@
 .signup-agent-card {
   display: flex;
   gap: 12px;
+  min-width: 0;
   padding: 14px 16px;
   border: 1px solid #dadce0;
   border-radius: 18px;
@@ -198,6 +207,7 @@
 
 .agent-checkbox {
   display: flex;
+  flex: 0 0 auto;
   align-items: flex-start;
   padding-top: 4px;
 }
@@ -213,7 +223,12 @@
    IMAGE
 ========================= */
 
+.signup-agent-image {
+  flex: 0 0 82px;
+}
+
 .signup-agent-image img {
+  display: block;
   width: 82px;
   height: 82px;
   object-fit: cover;
@@ -226,6 +241,7 @@
 
 .signup-agent-content {
   flex: 1;
+  min-width: 0;
 }
 
 .signup-agent-category {
@@ -255,6 +271,22 @@
   color: #5f6368;
 }
 
+.signup-agent-title {
+  display: block;
+  margin-bottom: 6px;
+  color: #1f1f1f;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.signup-agent-description {
+  display: block;
+  color: #5f6368;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* =========================
    SELECTED INFO
 ========================= */
@@ -280,6 +312,20 @@
   border: 1px solid #f4c7c3;
 }
 
+.form-message {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.signup-success {
+  border-color: #b7dfc4;
+  background: #e6f4ea;
+  color: #137333;
+}
+
 /* =========================
    BUTTON
 ========================= */
@@ -299,9 +345,14 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.signup-btn:hover {
+.signup-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 8px 20px rgba(26, 115, 232, 0.25);
+}
+
+.signup-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 /* =========================
@@ -359,7 +410,6 @@
   }
 
   .agents-header {
-    flex-direction: column;
     align-items: flex-start;
   }
 }
@@ -381,13 +431,13 @@
     font-size: 0.95rem;
   }
 
-  .signup-agent-card {
-    flex-direction: column;
+  .signup-agent-image {
+    flex-basis: 68px;
   }
 
   .signup-agent-image img {
-    width: 100%;
-    height: 140px;
+    width: 68px;
+    height: 68px;
   }
 
   .signup-btn {
