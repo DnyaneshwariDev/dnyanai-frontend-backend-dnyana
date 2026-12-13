@@ -1,9 +1,17 @@
-@"
-FROM nginx:alpine
+FROM node:20-alpine
 
-COPY build /usr/share/nginx/html
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+
+COPY backend/package*.json ./backend/
+RUN cd backend && npm install
+
+COPY . .
+
+RUN npm run build
 
 EXPOSE 7860
 
-CMD ["nginx", "-g", "daemon off;"]
-"@ | Set-Content Dockerfile
+CMD ["sh", "-c", "cd backend && PORT=7860 node src/server.js"]

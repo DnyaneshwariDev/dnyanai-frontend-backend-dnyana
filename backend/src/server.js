@@ -3,11 +3,12 @@ require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const express = require("express");
+const path = require("path");
 const { rateLimit } = require("express-rate-limit");
 const helmet = require("helmet");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
-
+const bcrypt = require("bcryptjs");
 const app = express();
 const port = Number(process.env.PORT || 5000);
 const cookieName = "dnyanai_session";
@@ -137,7 +138,7 @@ app.post(
     }
 
     const allowedAgentsValue = [...new Set(selectedAgents)].join(",");
-
+    const hashedPassword = await bcrypt.hash(password, 12);
     try {
       const existing = await pool.query(
         `SELECT 1
@@ -156,7 +157,7 @@ app.post(
           (full_name, username, email, mobile_number, password, allowed_agents)
          VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING id, full_name, username, email, mobile_number, allowed_agents`,
-        [fullName, username, email, mobileNumber, password, allowedAgentsValue]
+        [fullName, username, email, mobileNumber, hashedPassword, allowedAgentsValue]
       );
 
       return res.status(201).json({
@@ -195,10 +196,30 @@ app.post(
     );
 
     const user = result.rows[0];
-    if (!user || password !== user.password) {
-      return res.status(401).json({ message: "Invalid email/username or password." });
-    }
 
+if (!user) {
+  return res.status(401).json({ message: "Invalid email/username or password." });
+}
+
+const isHashedPassword = /^\$2[aby]\$/.test(user.password);
+
+const isPasswordValid = isHashedPassword
+  ? await bcrypt.compare(password, user.password)
+  : password === user.password;
+
+if (!isPasswordValid) {
+  return res.status(401).json({ message: "Invalid email/username or password." });
+}
+
+// Upgrade old plain-text password to bcrypt after successful login
+if (!isHashedPassword) {
+  const hashedPassword = await bcrypt.hash(password, 12);
+
+  await pool.query(
+    "UPDATE public.users SET password = $1 WHERE id = $2",
+    [hashedPassword, user.id]
+  );
+}
     const token = jwt.sign({ sub: String(user.id) }, process.env.JWT_SECRET, { expiresIn: "7d" });
     res.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionDurationMs });
     return res.json({ user: publicUser(user) });
@@ -242,7 +263,18 @@ app.post("/api/auth/logout", (req, res) => {
   res.clearCookie(cookieName, cookieOptions);
   res.status(204).end();
 });
+// Serve React frontend
+const frontendBuildPath = path.join(__dirname, "../../build");
 
+app.use(express.static(frontendBuildPath));
+
+app.get(/.*/, (req, res) => {
+  if (req.path.startsWith("/api/")) {
+    return res.status(404).json({ message: "API route not found." });
+  }
+
+  return res.sendFile(path.join(frontendBuildPath, "index.html"));
+});
 app.use((error, req, res, next) => {
   console.error("Auth API error:", error.message);
   if (res.headersSent) return next(error);
