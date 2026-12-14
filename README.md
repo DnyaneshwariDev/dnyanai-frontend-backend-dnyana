@@ -36,3 +36,12 @@ in `password`. Existing bcrypt-hash accounts will need their password reset or
 updated to plain text before they can sign in. Plain-text password storage is
 unsafe for real user accounts. Login sessions use an HTTP-only cookie, not
 LocalStorage.
+title: Dnyanai Website Frontend Updated
+emoji: 🌖
+colorFrom: indigo
+colorTo: indigo
+sdk: docker
+pinned: false
+---
+
+Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
