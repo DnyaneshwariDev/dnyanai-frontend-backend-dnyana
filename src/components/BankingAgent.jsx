@@ -5,7 +5,7 @@ const agentproducts = [
   {
     title: "Manage Billing with Billing Application",
     category: "Billing Application",
-    image: "/images/billing-application.jfif",
+    image: "/images/Billing-application.jfif",
     description:
       "A smart billing application for creating invoices, managing payments, tracking transactions, generating reports, and simplifying business billing operations.",
     button: "Explore Billing Application →",

@@ -15,7 +15,7 @@ function ChatWidget({ onEnquire }) {
         tabIndex={0}
         aria-label="Open Chat"
       >
-        <img src="/images/AI1.png" alt="AI Assistant" className="AI-image" />
+        <img src="/images/AI1.PNG" alt="AI Assistant" className="AI-image" />
       </div>
 
       {/* Render Popup inside Backdrop */}
