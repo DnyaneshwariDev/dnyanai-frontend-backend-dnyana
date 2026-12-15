@@ -3,12 +3,10 @@ title: DnyanAI Education Agent
 emoji: 🎓
 colorFrom: blue
 colorTo: indigo
-sdk: static
-app_build_command: npm install && npm run build
-app_file: build/index.html
+sdk: docker
+app_port: 7860
 pinned: false
 ---
-
 # DnyanAI Education Agent
 
 React.js frontend UI for the DnyanAI Student Agentic Counsellor.
