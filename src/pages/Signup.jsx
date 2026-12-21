@@ -128,13 +128,13 @@ function Signup() {
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [showFieldErrors, setShowFieldErrors] = useState(false);
+  const [activeField, setActiveField] = useState(null);
 
   const updateField = (field, value) => {
     const values = { name, username, email, mobileNumber, password, [field]: value };
     if (field === "email") values.email = value.trim();
     setFieldErrors(getFieldErrors(values));
-    setShowFieldErrors(true);
+    setActiveField(field);
     if (field === "name") setName(value);
     if (field === "username") setUsername(value);
     if (field === "email") setEmail(value);
@@ -175,9 +175,9 @@ function Signup() {
     const normalizedEmail = email.trim();
     const normalizedMobile = mobileNumber.trim();
     const validationErrors = getFieldErrors({ name, username, email, mobileNumber, password });
-    setShowFieldErrors(true);
     setFieldErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
+      setActiveField(Object.keys(validationErrors)[0]);
       return;
     }
 
@@ -252,12 +252,12 @@ function Signup() {
               pattern="[A-Za-z]+( +[A-Za-z]+)*"
               title="Use A–Z letters and spaces between words."
               value={name}
-              aria-invalid={showFieldErrors && Boolean(fieldErrors.name)}
-              aria-describedby={showFieldErrors && fieldErrors.name ? "fullNameError" : undefined}
+              aria-invalid={activeField === "name" && Boolean(fieldErrors.name)}
+              aria-describedby={activeField === "name" && fieldErrors.name ? "fullNameError" : undefined}
               onChange={(event) => updateField("name", event.target.value)}
               required
             />
-            {showFieldErrors && fieldErrors.name && <p className="field-error" id="fullNameError">{fieldErrors.name}</p>}
+            {activeField === "name" && fieldErrors.name && <p className="field-error" id="fullNameError">{fieldErrors.name}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -270,12 +270,12 @@ function Signup() {
               autoComplete="username"
               autoCapitalize="none"
               value={username}
-              aria-invalid={showFieldErrors && Boolean(fieldErrors.username)}
-              aria-describedby={showFieldErrors && fieldErrors.username ? "usernameError" : undefined}
+              aria-invalid={activeField === "username" && Boolean(fieldErrors.username)}
+              aria-describedby={activeField === "username" && fieldErrors.username ? "usernameError" : undefined}
               onChange={(event) => updateField("username", event.target.value)}
               required
             />
-            {showFieldErrors && fieldErrors.username && <p className="field-error" id="usernameError">{fieldErrors.username}</p>}
+            {activeField === "username" && fieldErrors.username && <p className="field-error" id="usernameError">{fieldErrors.username}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -288,12 +288,12 @@ function Signup() {
               autoComplete="email"
               maxLength={254}
               value={email}
-              aria-invalid={showFieldErrors && Boolean(fieldErrors.email)}
-              aria-describedby={showFieldErrors && fieldErrors.email ? "emailError" : undefined}
+              aria-invalid={activeField === "email" && Boolean(fieldErrors.email)}
+              aria-describedby={activeField === "email" && fieldErrors.email ? "emailError" : undefined}
               onChange={(event) => updateField("email", event.target.value)}
               required
             />
-            {showFieldErrors && fieldErrors.email && <p className="field-error" id="emailError">{fieldErrors.email}</p>}
+            {activeField === "email" && fieldErrors.email && <p className="field-error" id="emailError">{fieldErrors.email}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -308,12 +308,12 @@ function Signup() {
               pattern="[6-9][0-9]{9}"
               title="Enter 10 digits starting with 6, 7, 8, or 9."
               value={mobileNumber}
-              aria-invalid={showFieldErrors && Boolean(fieldErrors.mobileNumber)}
-              aria-describedby={showFieldErrors && fieldErrors.mobileNumber ? "mobileNumberError" : undefined}
+              aria-invalid={activeField === "mobileNumber" && Boolean(fieldErrors.mobileNumber)}
+              aria-describedby={activeField === "mobileNumber" && fieldErrors.mobileNumber ? "mobileNumberError" : undefined}
               onChange={(event) => updateField("mobileNumber", event.target.value)}
               required
             />
-            {showFieldErrors && fieldErrors.mobileNumber && <p className="field-error" id="mobileNumberError">{fieldErrors.mobileNumber}</p>}
+            {activeField === "mobileNumber" && fieldErrors.mobileNumber && <p className="field-error" id="mobileNumberError">{fieldErrors.mobileNumber}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -326,12 +326,12 @@ function Signup() {
               autoComplete="new-password"
               minLength={8}
               value={password}
-              aria-invalid={showFieldErrors && Boolean(fieldErrors.password)}
-              aria-describedby={showFieldErrors && fieldErrors.password ? "passwordError" : undefined}
+              aria-invalid={activeField === "password" && Boolean(fieldErrors.password)}
+              aria-describedby={activeField === "password" && fieldErrors.password ? "passwordError" : undefined}
               onChange={(event) => updateField("password", event.target.value)}
               required
             />
-            {showFieldErrors && fieldErrors.password && <p className="field-error" id="passwordError">{fieldErrors.password}</p>}
+            {activeField === "password" && fieldErrors.password && <p className="field-error" id="passwordError">{fieldErrors.password}</p>}
           </div>
 
           <div className="agents-header">
