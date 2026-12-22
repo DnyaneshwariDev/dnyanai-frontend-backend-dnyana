@@ -125,10 +125,36 @@ function MainContent({ profile, messages }) {
           item?.name ??
           "-",
 
+        "Institute ID":
+          item?.institute_code ??
+          item?.institute_id ??
+          item?.college_code ??
+          "-",
+
+        "University Code":
+          item?.university_code ??
+          "-",
+
         Branch:
           item?.branch ??
           item?.branch_name ??
           item?.program ??
+          "-",
+
+        City:
+          item?.city ??
+          "-",
+
+        Location:
+          item?.location ??
+          "-",
+
+        "Seat Type":
+          item?.category_or_seat_type ??
+          "-",
+
+        "Seat Allocation":
+          item?.seat_allocation ??
           "-",
 
         Cutoff:
@@ -225,7 +251,7 @@ function MainContent({ profile, messages }) {
 
         <div className="dashboard-header">
           <div>
-            <h2>📊 Master Output Preview</h2>
+            <h2>Master Output Preview</h2>
 
             <p>
               AI-generated CAP counselling
@@ -238,7 +264,7 @@ function MainContent({ profile, messages }) {
             onClick={handleDownload}
             disabled={recommendations.length === 0}
           >
-            ⬇ Download Excel
+            Download Result
           </button>
         </div>
 
@@ -317,10 +343,6 @@ function MainContent({ profile, messages }) {
 
           {recommendations.length === 0 ? (
             <div className="empty-state">
-              <div className="empty-icon">
-                🎓
-              </div>
-
               <h4>
                 No recommendations yet
               </h4>
@@ -341,8 +363,13 @@ function MainContent({ profile, messages }) {
                 <thead>
                   <tr>
                     <th>Rank</th>
+                    <th>Institute ID</th>
                     <th>College</th>
+                    <th>City</th>
+                    <th>Location</th>
                     <th>Branch</th>
+                    <th>Seat Type</th>
+                    <th>Seat Allocation</th>
                     <th>Cutoff</th>
                     <th>Percentile</th>
                     <th>Gap</th>
@@ -375,11 +402,30 @@ function MainContent({ profile, messages }) {
                           {getValue(
                             item,
                             [
+                              "institute_code",
+                              "institute_id",
+                              "college_code",
+                            ]
+                          )}
+                        </td>
+
+                        <td>
+                          {getValue(
+                            item,
+                            [
                               "college",
                               "college_name",
                               "name",
                             ]
                           )}
+                        </td>
+
+                        <td>
+                          {getValue(item, ["city"])}
+                        </td>
+
+                        <td>
+                          {getValue(item, ["location"])}
                         </td>
 
                         <td>
@@ -391,6 +437,20 @@ function MainContent({ profile, messages }) {
                               "program",
                             ]
                           )}
+                        </td>
+
+                        <td>
+                          {getValue(
+                            item,
+                            [
+                              "category_or_seat_type",
+                              "seat_type",
+                            ]
+                          )}
+                        </td>
+
+                        <td>
+                          {getValue(item, ["seat_allocation"])}
                         </td>
 
                         <td>

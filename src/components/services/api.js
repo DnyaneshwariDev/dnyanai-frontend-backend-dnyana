@@ -1,6 +1,8 @@
 import axios from "axios";
 
 const API_BASE_URL = "https://dnyanaihelpme-counsellor-app-agent.hf.space";
+//const API_BASE_URL = "http://127.0.0.1:7860";
+
 const RAG_API_BASE_URL = "https://dnyanaihelpme-custom-agenticrag1.hf.space";
 
 /* =========================================================
@@ -31,13 +33,34 @@ export const checkHealth = async () => {
    Generate CAP counselling recommendations
 ========================================================= */
 export const sendCounselRequest = async (profile) => {
+  const usesDistrictSelection = Array.isArray(profile.ui_districts);
+  const preferredLocations = usesDistrictSelection
+    ? []
+    : Array.isArray(profile.ui_city)
+      ? profile.ui_city
+      : String(profile.ui_city ?? "").split(",");
+  const preferredDistricts = usesDistrictSelection
+    ? profile.ui_districts
+    : [];
+
   const requestBody = {
     student_profile: {
       percentile: Number(profile.ui_percentile) || 0,
       category: profile.ui_category || "OPEN",
       gender: profile.ui_gender === "General Pool" ? null : profile.ui_gender || null,
-      preferred_branches: profile.ui_stream ? [profile.ui_stream] : [],
-      preferred_locations: profile.ui_city && profile.ui_city !== "Any" ? [profile.ui_city] : [],
+      preferred_branches: Array.isArray(profile.ui_streams)
+        ? profile.ui_streams
+        : profile.ui_stream
+          ? [profile.ui_stream]
+          : [],
+      preferred_locations: preferredLocations
+        .map((city) => String(city).trim())
+        .filter((city) => city && city.toLowerCase() !== "any"),
+      preferred_districts: preferredDistricts
+        .map((district) => String(district).trim())
+        .filter(Boolean),
+      rank_branches_by_selection: Boolean(profile.rank_branches_by_selection),
+      rank_cities_by_selection: Boolean(profile.rank_cities_by_selection),
       seat_type: profile.ui_seat_type === "Any" ? null : profile.ui_seat_type || null,
       college_count: Number(profile.ui_college_count) || 30,
     },

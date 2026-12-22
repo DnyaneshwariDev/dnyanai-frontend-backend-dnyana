@@ -9,7 +9,7 @@ import { uploadDocuments } from "../services/api";
 function RightSidebar() {
 
   const [open, setOpen] =
-    useState(true);
+    useState(false);
 
   const [
     selectedFile,
@@ -191,9 +191,11 @@ function RightSidebar() {
           HEADER
       ================================================= */}
 
-      <div
+      <button
+        type="button"
         className="knowledge-header"
-
+        aria-expanded={open}
+        aria-label={open ? "Hide Knowledge Base" : "Open Knowledge Base"}
         onClick={() =>
           setOpen(!open)
         }
@@ -207,7 +209,7 @@ function RightSidebar() {
           ☰
         </span>
 
-      </div>
+      </button>
 
 
       {/* =================================================
@@ -216,11 +218,25 @@ function RightSidebar() {
 
       {open && (
 
-        <div className="right-sidebar-content">
-
+        <div className="right-sidebar-content" id="knowledge-base-content">
           <h4>
-            📚 Knowledge Base
+            Knowledge Base
           </h4>
+
+          <section className="knowledge-guidance" aria-label="Knowledge Base guidance">
+            <p>
+              The counsellor searches this reference library to ground answers
+              and recommendations in your documents.
+            </p>
+            <p className="knowledge-guidance-title">Recommended documents</p>
+            <ul>
+              <li>Official MHT-CET CAP cutoff PDFs</li>
+              <li>Round-wise seat and admission notices</li>
+            </ul>
+            <p className="knowledge-guidance-note">
+              Upload current, relevant PDFs only (maximum 10 MB).
+            </p>
+          </section>
 
 
           {/* =============================================
@@ -261,8 +277,8 @@ function RightSidebar() {
 
             <div className="selected-file">
 
-              <span className="file-icon">
-                📄
+              <span className="file-type" aria-hidden="true">
+                PDF
               </span>
 
               <div className="file-info">
@@ -293,10 +309,8 @@ function RightSidebar() {
 
           {error && (
 
-            <div className="upload-error">
-
-              ❌ {error}
-
+            <div className="upload-error" role="alert">
+              {error}
             </div>
 
           )}
@@ -308,10 +322,8 @@ function RightSidebar() {
 
           {message && (
 
-            <div className="upload-success">
-
-              ✅ {message}
-
+            <div className="upload-success" role="status">
+              {message}
             </div>
 
           )}
