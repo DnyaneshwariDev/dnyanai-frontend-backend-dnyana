@@ -85,6 +85,35 @@ const products = [
 
 ];
 
+const getFieldErrors = ({ name, username, email, mobileNumber, password }) => {
+  const errors = {};
+  const normalizedName = name.trim();
+  const normalizedEmail = email.trim();
+  const normalizedMobile = mobileNumber.trim();
+
+  if (!normalizedName) errors.name = "This field is required.";
+  else if (!/^[A-Za-z]+ +[A-Za-z]+(?: +[A-Za-z]+)*$/.test(normalizedName)) {
+    errors.name = "Please enter a valid full name with at least a first and last name, using only letters and spaces.";
+  }
+  if (!username.trim()) errors.username = "This field is required.";
+  if (!normalizedEmail) errors.email = "This field is required.";
+  else if (normalizedEmail.length > 254 || /\s/.test(normalizedEmail) ||
+      !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(normalizedEmail)) {
+    errors.email = "Enter a valid email address with no spaces and a valid domain (maximum 254 characters).";
+  }
+  if (!normalizedMobile) errors.mobileNumber = "This field is required.";
+  else if (!/^[0-9]+$/.test(normalizedMobile) || Number(normalizedMobile[0]) < 6) {
+    errors.mobileNumber = "Please enter a valid mobile number.";
+  } else if (normalizedMobile.length < 10) {
+    errors.mobileNumber = "Must contain exactly 10 digits.";
+  } else if (!/^[6-9][0-9]{9}$/.test(normalizedMobile)) {
+    errors.mobileNumber = "Please enter a valid mobile number.";
+  }
+  if (!password) errors.password = "This field is required.";
+  else if (password.length < 8) errors.password = "Password must be at least 8 characters.";
+  return errors;
+};
+
 function Signup() {
   const navigate = useNavigate();
 
@@ -98,6 +127,22 @@ function Signup() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [activeField, setActiveField] = useState(null);
+
+  const updateField = (field, value) => {
+    const values = { name, username, email, mobileNumber, password, [field]: value };
+    if (field === "email") values.email = value.trim();
+    setFieldErrors(getFieldErrors(values));
+    setActiveField(field);
+    if (field === "name") setName(value);
+    if (field === "username") setUsername(value);
+    if (field === "email") setEmail(value);
+    if (field === "mobileNumber") setMobileNumber(value);
+    if (field === "password") setPassword(value);
+    setError("");
+    setSuccess("");
+  };
 
   const handleAgentChange = (agentId) => {
     setSelectedAgents((previous) => {
@@ -126,13 +171,13 @@ function Signup() {
     setError("");
     setSuccess("");
 
-    if (!name.trim() || !email.trim() || !password || !username.trim() || !mobileNumber.trim()) {
-      setError("Please fill all required fields.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim();
+    const normalizedMobile = mobileNumber.trim();
+    const validationErrors = getFieldErrors({ name, username, email, mobileNumber, password });
+    setFieldErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      setActiveField(Object.keys(validationErrors)[0]);
       return;
     }
 
@@ -142,10 +187,10 @@ function Signup() {
     }
 
     const userData = {
-      fullName: name.trim(),
+      fullName: normalizedName,
       username: username.trim(),
-      email: email.trim(),
-      mobileNumber: mobileNumber.trim(),
+      email: normalizedEmail,
+      mobileNumber: normalizedMobile,
       password,
       allowedAgents: selectedAgents,
     };
@@ -195,7 +240,7 @@ function Signup() {
           <p>Create your account and select the agents you want to access.</p>
         </header>
 
-        <form id="signupForm" onSubmit={handleSignup}>
+        <form id="signupForm" onSubmit={handleSignup} noValidate>
           <div className="signup-input-group">
             <label htmlFor="fullName">Full Name</label>
             <input
@@ -204,14 +249,15 @@ function Signup() {
               type="text"
               placeholder="Enter your name"
               autoComplete="name"
+              pattern="[A-Za-z]+( +[A-Za-z]+)*"
+              title="Use A–Z letters and spaces between words."
               value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setError("");
-                setSuccess("");
-              }}
+              aria-invalid={activeField === "name" && Boolean(fieldErrors.name)}
+              aria-describedby={activeField === "name" && fieldErrors.name ? "fullNameError" : undefined}
+              onChange={(event) => updateField("name", event.target.value)}
               required
             />
+            {activeField === "name" && fieldErrors.name && <p className="field-error" id="fullNameError">{fieldErrors.name}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -224,13 +270,12 @@ function Signup() {
               autoComplete="username"
               autoCapitalize="none"
               value={username}
-              onChange={(event) => {
-                setUsername(event.target.value);
-                setError("");
-                setSuccess("");
-              }}
+              aria-invalid={activeField === "username" && Boolean(fieldErrors.username)}
+              aria-describedby={activeField === "username" && fieldErrors.username ? "usernameError" : undefined}
+              onChange={(event) => updateField("username", event.target.value)}
               required
             />
+            {activeField === "username" && fieldErrors.username && <p className="field-error" id="usernameError">{fieldErrors.username}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -241,14 +286,14 @@ function Signup() {
               type="email"
               placeholder="Enter your email"
               autoComplete="email"
+              maxLength={254}
               value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setError("");
-                setSuccess("");
-              }}
+              aria-invalid={activeField === "email" && Boolean(fieldErrors.email)}
+              aria-describedby={activeField === "email" && fieldErrors.email ? "emailError" : undefined}
+              onChange={(event) => updateField("email", event.target.value)}
               required
             />
+            {activeField === "email" && fieldErrors.email && <p className="field-error" id="emailError">{fieldErrors.email}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -259,14 +304,16 @@ function Signup() {
               type="tel"
               placeholder="Enter your mobile number"
               autoComplete="tel"
+              inputMode="numeric"
+              pattern="[6-9][0-9]{9}"
+              title="Enter 10 digits starting with 6, 7, 8, or 9."
               value={mobileNumber}
-              onChange={(event) => {
-                setMobileNumber(event.target.value);
-                setError("");
-                setSuccess("");
-              }}
+              aria-invalid={activeField === "mobileNumber" && Boolean(fieldErrors.mobileNumber)}
+              aria-describedby={activeField === "mobileNumber" && fieldErrors.mobileNumber ? "mobileNumberError" : undefined}
+              onChange={(event) => updateField("mobileNumber", event.target.value)}
               required
             />
+            {activeField === "mobileNumber" && fieldErrors.mobileNumber && <p className="field-error" id="mobileNumberError">{fieldErrors.mobileNumber}</p>}
           </div>
 
           <div className="signup-input-group">
@@ -279,13 +326,12 @@ function Signup() {
               autoComplete="new-password"
               minLength={8}
               value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                setError("");
-                setSuccess("");
-              }}
+              aria-invalid={activeField === "password" && Boolean(fieldErrors.password)}
+              aria-describedby={activeField === "password" && fieldErrors.password ? "passwordError" : undefined}
+              onChange={(event) => updateField("password", event.target.value)}
               required
             />
+            {activeField === "password" && fieldErrors.password && <p className="field-error" id="passwordError">{fieldErrors.password}</p>}
           </div>
 
           <div className="agents-header">

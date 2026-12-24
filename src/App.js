@@ -31,6 +31,7 @@ function App() {
         <Route path="/contact" element={<ContactForm />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/signup.html" element={<Signup />} />
 
         {/* Sub-Cards Pages (Open Without Login) */}
         <Route path="/educagent" element={<Educagent />} />

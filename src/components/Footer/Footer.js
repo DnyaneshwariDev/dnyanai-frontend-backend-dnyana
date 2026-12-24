@@ -2,13 +2,28 @@
 import "./Footer.css";
 
 import {
+  useEffect,
+  useRef,
   useState,
 } from "react";
+import ReactMarkdown from "react-markdown";
 
 import {
   sendFeedback,
 } from "../services/api";
 
+export const highlightFinalQuestion = (content) => {
+  const text = String(content || "").trim();
+  const match = text.match(/(^|[.!?]\s+|\n+)([^.!?\n][^.!?\n]*\?)\s*$/);
+  if (!match) {
+    return text;
+  }
+
+  const questionStart = match.index + match[1].length;
+  const previous = text.slice(0, questionStart).trim();
+  const question = match[2].trim();
+  return `${previous ? `${previous}\n\n` : ""}> **${question}**`;
+}
 
 function Footer({
   profile,
@@ -22,6 +37,15 @@ function Footer({
   const [loading, setLoading] =
     useState(false);
 
+  const chatHistoryRef = useRef(null);
+
+  useEffect(() => {
+    if (chatHistoryRef.current) {
+      chatHistoryRef.current.scrollTop =
+        chatHistoryRef.current.scrollHeight;
+    }
+  }, [messages, loading]);
+
 
   /*
     =====================================================
@@ -30,10 +54,10 @@ function Footer({
   */
 
   const handleSendMessage =
-    async () => {
+    async (messageText = input, displayText = messageText) => {
 
       const text =
-        input.trim();
+        String(messageText || "").trim();
 
 
       if (!text) {
@@ -57,7 +81,7 @@ function Footer({
           "You",
 
         text:
-          text,
+          displayText,
       };
 
 
@@ -141,8 +165,15 @@ function Footer({
           Extract counsellor response
         */
 
+        const counsellorResponses = Array.isArray(
+          response?.counsellor_responses
+        )
+          ? response.counsellor_responses.filter(Boolean).join(" ")
+          : "";
+
         const responseText =
           response?.counsellor_response ||
+          counsellorResponses ||
           response?.response ||
           response?.reply ||
           response?.message ||
@@ -177,6 +208,9 @@ function Footer({
               sessionId:
                 response?.session_id ||
                 sessionId,
+
+              feedbackUI:
+                response?.feedback_ui || null,
             },
           ]
         );
@@ -245,6 +279,78 @@ function Footer({
 
     <footer className="footerr">
 
+      {messages?.length > 0 && (
+        <div
+          className="chat-history"
+          ref={chatHistoryRef}
+          role="log"
+          aria-live="polite"
+          aria-label="Counsellor conversation"
+        >
+          {messages.map((message, index) => (
+            <div
+              className={`chat-message ${message.type || "bot"}`}
+              key={message.id || `${message.type}-${index}`}
+            >
+              <div className="chat-message-bubble">
+                <span className="chat-message-sender">
+                  {message.sender || "Counsellor"}
+                </span>
+                <div className="chat-message-content">
+                  <ReactMarkdown
+                    components={{
+                      blockquote: ({ children }) => (
+                        <blockquote className="chat-question-highlight">
+                          {children}
+                        </blockquote>
+                      ),
+                    }}
+                  >
+                    {message.type === "bot"
+                      ? highlightFinalQuestion(message.text)
+                      : String(message.text || "")}
+                  </ReactMarkdown>
+                </div>
+              </div>
+              {message.feedbackUI?.actions?.length > 0 && (
+                <div className="chat-feedback-actions" aria-label="Counsellor choices">
+                  {message.feedbackUI.actions.map((action) => (
+                    <button
+                      className={`chat-feedback-action ${action.kind || "secondary"}`}
+                      key={action.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() =>
+                        handleSendMessage(action.feedback, action.label)
+                      }
+                    >
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {loading && (
+            <div
+              className="chat-message typing-message"
+              role="status"
+              aria-label="Updating your recommendations"
+            >
+              <div className="chat-message-bubble">
+                <span className="chat-message-sender">Counsellor</span>
+                <span className="typing-status-text">Updating your recommendations</span>
+                <span className="typing-indicator" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="footerr-inner">
 
         {/* =================================================
@@ -295,9 +401,7 @@ function Footer({
           }
         >
 
-          {loading
-            ? "Sending..."
-            : "Send ➤"}
+          Send
 
         </button>
 

@@ -471,60 +471,58 @@
 
 .recommendation-table th:nth-child(2),
 .recommendation-table td:nth-child(2) {
-  min-width: 300px;
-
-  color: #1e293b;
-
-  font-weight: 600;
+  min-width: 110px;
 }
-
-
-/* =====================================================
-   BRANCH
-===================================================== */
 
 .recommendation-table th:nth-child(3),
 .recommendation-table td:nth-child(3) {
-  min-width: 220px;
+  min-width: 300px;
+  color: #1e293b;
+  font-weight: 600;
 }
-
-
-/* =====================================================
-   CUTOFF
-===================================================== */
 
 .recommendation-table th:nth-child(4),
 .recommendation-table td:nth-child(4) {
-  min-width: 120px;
-}
-
-
-/* =====================================================
-   PERCENTILE
-===================================================== */
-
-.recommendation-table th:nth-child(5),
-.recommendation-table td:nth-child(5) {
   min-width: 130px;
 }
 
-
-/* =====================================================
-   GAP
-===================================================== */
+.recommendation-table th:nth-child(5),
+.recommendation-table td:nth-child(5) {
+  min-width: 140px;
+}
 
 .recommendation-table th:nth-child(6),
 .recommendation-table td:nth-child(6) {
-  min-width: 100px;
+  min-width: 220px;
 }
-
-
-/* =====================================================
-   ZONE
-===================================================== */
 
 .recommendation-table th:nth-child(7),
 .recommendation-table td:nth-child(7) {
+  min-width: 130px;
+}
+
+.recommendation-table th:nth-child(8),
+.recommendation-table td:nth-child(8) {
+  min-width: 150px;
+}
+
+.recommendation-table th:nth-child(9),
+.recommendation-table td:nth-child(9) {
+  min-width: 120px;
+}
+
+.recommendation-table th:nth-child(10),
+.recommendation-table td:nth-child(10) {
+  min-width: 130px;
+}
+
+.recommendation-table th:nth-child(11),
+.recommendation-table td:nth-child(11) {
+  min-width: 100px;
+}
+
+.recommendation-table th:nth-child(12),
+.recommendation-table td:nth-child(12) {
   min-width: 110px;
 }
 
